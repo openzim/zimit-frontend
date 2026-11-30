@@ -6,41 +6,38 @@ on:
       - main
 
 jobs:
+  ui-docker-publish:
+    name: Build and publish Docker Image for UI
+    if: github.repository == 'openzim/zimit-frontend'
+    uses: openzim/overview/.github/workflows/docker-publish.yaml@v1
+    with:
+      image-name: openzim/zimit-frontend-ui
+      dockerfile: Dockerfile-ui
+      on-main: latest
+    secrets:
+      ghcr_username: ${{ secrets.GHCR_USERNAME }}
+      ghcr_token: ${{ secrets.GHCR_TOKEN }}
+
+  api-docker-publish:
+    name: Build and publish Docker Image for API
+    if: github.repository == 'openzim/zimit-frontend'
+    uses: openzim/overview/.github/workflows/docker-publish.yaml@v1
+    with:
+      image-name: openzim/zimit-frontend-api
+      dockerfile: Dockerfile-api
+      on-main: latest
+    secrets:
+      ghcr_username: ${{ secrets.GHCR_USERNAME }}
+      ghcr_token: ${{ secrets.GHCR_TOKEN }}
+
   build-and-deploy:
     name: Build and deploy
 
     runs-on: ubuntu-24.04
 
+    needs: [ui-docker-publish, api-docker-publish]
+
     steps:
-      - name: Retrieve source code
-        uses: actions/checkout@v4
-
-      - name: Build and publish Docker Image for UI
-        uses: openzim/docker-publish-action@v10
-        with:
-          image-name: openzim/zimit-frontend-ui
-          on-master: latest
-          restrict-to: openzim/zimit-frontend
-          registries: ghcr.io
-          dockerfile: Dockerfile-ui
-          # prettier-ignore
-          credentials:
-            GHCRIO_USERNAME=${{ secrets.GHCR_USERNAME }}
-            GHCRIO_TOKEN=${{ secrets.GHCR_TOKEN }}
-
-      - name: Build and publish Docker Image for API
-        uses: openzim/docker-publish-action@v10
-        with:
-          image-name: openzim/zimit-frontend-api
-          on-master: latest
-          restrict-to: openzim/zimit-frontend
-          registries: ghcr.io
-          dockerfile: Dockerfile-api
-          # prettier-ignore
-          credentials:
-            GHCRIO_USERNAME=${{ secrets.GHCR_USERNAME }}
-            GHCRIO_TOKEN=${{ secrets.GHCR_TOKEN }}
-
       - name: Deploy Zimit frontend UI changes to zimit.kiwix.org
         uses: actions-hub/kubectl@master
         env:
