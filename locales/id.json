@@ -2,6 +2,7 @@
 	"@metadata": {
 		"authors": [
 			"Akmaie Ajam",
+			"Exploraz",
 			"Penyuwangi"
 		]
 	},
@@ -119,5 +120,10 @@
 		"goToTask": "Buka tugas yang sedang berlangsung {taskLink}",
 		"excessiveUsage": "Kami mendeteksi penggunaan berlebihan dari lingkungan Anda, silakan kembali lagi dalam beberapa jam.",
 		"abnormalUsage": "Alamat Anda telah diblokir sementara dari mengirim permintaan tambahan karena apa yang dianggap peladen kami sebagai penggunaan yang tidak normal: {status}"
+	},
+	"survey": {
+		"ctaTitle": "Bantu kami meningkatkan Zimit!",
+		"ctaMessage": "Sampaikan umpan balik Anda dalam survei singkat kami",
+		"buttonTakeSurvey": "Ikuti Survei"
 	}
 }
