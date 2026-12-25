@@ -56,26 +56,56 @@ const defaultLanguage: Language =
   supportedLanguages.find((lang) => lang.code == 'en') ||
   supportedLanguages[0]
 
+const fallbackLocale = 'en'
+
 // Create the i18n system
 const i18n = createI18n({
   legacy: false,
   locale: defaultLanguage.code, // set locale
-  fallbackLocale: 'en', // set fallback locale for untranslated messages
+  fallbackLocale, // set fallback locale for untranslated messages
   warnHtmlMessage: true // we prefer to translate whole HTML blocks to ease translators work
 })
 
 // List of locales whose messages have been loaded
 const loadedLocales: string[] = []
+const loadingLocales = new Map<string, Promise<void>>()
+
+async function ensureLocaleLoaded(code: string): Promise<void> {
+  if (loadedLocales.includes(code)) {
+    return
+  }
+  const inFlight = loadingLocales.get(code)
+  if (inFlight) {
+    return inFlight
+  }
+  const loader = localesFiles[`../../locales/${code}.json`]
+  if (!loader) {
+    throw new Error(`Missing locale messages file for '${code}'`)
+  }
+  const promise = loader()
+    .then((localeMessages) => {
+      // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+      // @ts-expect-error
+      i18n.global.setLocaleMessage(code, localeMessages)
+      loadedLocales.push(code)
+    })
+    .finally(() => {
+      loadingLocales.delete(code)
+    })
+  loadingLocales.set(code, promise)
+  return promise
+}
+
+let pendingLocaleCode = defaultLanguage.code
 
 // Helper function to change the locale
 export async function setCurrentLocale(locale: Language) {
-  if (!loadedLocales.includes(locale.code)) {
-    // load messages if they have not yet been loaded
-    const localeMessages = await localesFiles[`../../locales/${locale.code}.json`]()
-    // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-    // @ts-expect-error
-    i18n.global.setLocaleMessage(locale.code, localeMessages)
-    loadedLocales.push(locale.code)
+  pendingLocaleCode = locale.code
+  // Load fallback messages too so missing keys resolve even when the browser
+  // default language is not English.
+  await Promise.all([ensureLocaleLoaded(fallbackLocale), ensureLocaleLoaded(locale.code)])
+  if (pendingLocaleCode !== locale.code) {
+    return
   }
   // set current locale
   //i18n.locale = locale.code
